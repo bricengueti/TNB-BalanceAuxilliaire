@@ -25,12 +25,19 @@ jobs:
           Expand-Archive wix311.zip -DestinationPath C:\wix3
         shell: pwsh
 
+      - name: Prepare jpackage input
+        run: |
+          mkdir jpackage-input
+          copy target\BalanceAuxilliaire-0.0.1-SNAPSHOT.jar jpackage-input\
+        shell: cmd
+
       - name: Package with jpackage
         run: |
           $env:PATH = "C:\wix3;$env:PATH"
           & "$env:JAVA_HOME\bin\jpackage.exe" `
-            --type exe `
-            --input target `
+            --type msi `
+            --win-console `
+            --input jpackage-input `
             --main-jar BalanceAuxilliaire-0.0.1-SNAPSHOT.jar `
             --main-class org.springframework.boot.loader.launch.JarLauncher `
             --name BalanceAuxiliaire `
@@ -49,4 +56,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: installer
-          path: dist/*.exe
+          path: dist/*.msi
