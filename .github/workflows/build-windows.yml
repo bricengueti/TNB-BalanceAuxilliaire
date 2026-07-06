@@ -1,0 +1,50 @@
+name: Build Windows Installer
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Build jar
+        run: ./mvnw.cmd clean package -DskipTests
+        shell: cmd
+
+      - name: Install WiX
+        run: |
+          curl -L -o wix311.zip https://github.com/wixtoolset/wix3/releases/download/wix3112rtm/wix311-binaries.zip
+          Expand-Archive wix311.zip -DestinationPath C:\wix3
+        shell: pwsh
+
+      - name: Package with jpackage
+        run: |
+          $env:PATH = "C:\wix3;$env:PATH"
+          & "$env:JAVA_HOME\bin\jpackage.exe" `
+            --type exe `
+            --input target `
+            --main-jar BalanceAuxilliaire-0.0.1-SNAPSHOT.jar `
+            --main-class org.springframework.boot.loader.launch.JarLauncher `
+            --name BalanceAuxiliaire `
+            --app-version 1.0.0 `
+            --vendor TNB `
+            --icon icon.ico `
+            --win-shortcut `
+            --win-menu `
+            --win-dir-chooser `
+            --dest dist
+        shell: pwsh
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: dist/*.exe
