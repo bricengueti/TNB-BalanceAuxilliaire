@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Filtrage — Balance Auxiliaire</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f0f2f5;
+            color: #1a1a2e;
+            min-height: 100vh;
+            padding: 32px 16px;
+        }
+
+        .page-header {
+            max-width: 820px;
+            margin: 0 auto 24px;
+        }
+        .page-header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1F3864;
+            letter-spacing: -0.3px;
+        }
+        .page-header p {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .card {
+            max-width: 820px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0,0,0,.08);
+            overflow: hidden;
+        }
+
+        /* ── Sections ── */
+        .section {
+            padding: 20px 28px;
+            border-bottom: 1px solid #eef0f4;
+        }
+        .section:last-child { border-bottom: none; }
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            color: #8891a4;
+            margin-bottom: 14px;
+        }
+
+        /* Sections masquables selon le mode de recherche */
+        .section-mode { display: none; }
+        .section-mode.actif { display: block; }
+
+        /* ── Grid layout ── */
+        .row { display: flex; gap: 14px; }
+        .row > * { flex: 1; min-width: 0; }
+        .col-2 { flex: 2 !important; }
+
+        /* ── Champs ── */
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #4a5168;
+            margin-bottom: 5px;
+        }
+        label span.hint {
+            font-weight: 400;
+            color: #9aa0b4;
+            font-size: 11px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1.5px solid #dde1ec;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #1a1a2e;
+            background: #fafbfd;
+            transition: border-color .15s, box-shadow .15s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2E75B6;
+            box-shadow: 0 0 0 3px rgba(46,117,182,.12);
+            background: #fff;
+        }
+
+        select:not([multiple]) {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238891a4' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 28px;
+        }
+
+        select[multiple] {
+            height: 96px;
+            padding: 4px;
+        }
+        select[multiple] option {
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 12.5px;
+        }
+        select[multiple] option:checked {
+            background: #1F3864;
+            color: #fff;
+        }
+
+        /* ── Import select ── */
+        .import-select {
+            border-color: #1F3864;
+            background-color: #f5f7fc;
+        }
+        .import-select:focus {
+            border-color: #1F3864;
+            box-shadow: 0 0 0 3px rgba(31,56,100,.12);
+        }
+
+        /* ── Plage montant ── */
+        .plage-separator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-top: 22px;
+            color: #9aa0b4;
+            font-size: 13px;
+            flex: 0 0 24px !important;
+        }
+
+        /* ── Vue toggle ── */
+        .vue-toggle {
+            display: flex;
+            border: 1.5px solid #dde1ec;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .vue-toggle input[type="radio"] { display: none; }
+        .vue-toggle label {
+            flex: 1;
+            text-align: center;
+            padding: 8px 12px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #8891a4;
+            cursor: pointer;
+            border-right: 1.5px solid #dde1ec;
+            background: #fafbfd;
+            transition: all .15s;
+            margin: 0;
+        }
+        .vue-toggle label:last-of-type { border-right: none; }
+        .vue-toggle input:checked + label {
+            background: #1F3864;
+            color: #fff;
+        }
+
+        /* ── Footer actions ── */
+        .actions {
+            padding: 20px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8f9fc;
+            border-top: 1px solid #eef0f4;
+        }
+        .btn-reset {
+            font-size: 13px;
+            color: #8891a4;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+        .btn-reset:hover { color: #4a5168; }
+
+        .btn-submit {
+            background: #1F3864;
+            color: #fff;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .15s;
+            letter-spacing: .2px;
+        }
+        .btn-submit:hover:not(:disabled) { background: #2E75B6; }
+        .btn-submit:disabled {
+            background: #c5cad8;
+            cursor: not-allowed;
+        }
+
+        /* ── Alerte ── */
+        .alerte {
+            max-width: 820px;
+            margin: 0 auto 16px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .alerte-erreur {
+            background: #fef5f5;
+            border: 1px solid #f5c6c6;
+            color: #b0281e;
+        }
+        .alerte-warn {
+            background: #fffbf0;
+            border: 1px solid #f5e0a0;
+            color: #8a6500;
+        }
+        .alerte-icon { font-size: 15px; margin-top: 1px; }
+    </style>
+</head>
+<body>
+
+<div class="page-header">
+    <h1>Balance auxiliaire — Filtrage</h1>
+    <p>Sélectionnez vos critères puis appliquez le filtre pour afficher les lignes correspondantes.</p>
+</div>
+
+<!-- Erreur contrôleur -->
+<div class="alerte alerte-erreur" th:if="${erreur}">
+    <span class="alerte-icon">⚠</span>
+    <span th:text="${erreur}"></span>
+</div>
+
+<!-- Aucun import disponible -->
+<div class="alerte alerte-warn" th:if="${imports == null or imports.isEmpty()}">
+    <span class="alerte-icon">ℹ</span>
+    <span>Aucun import disponible. Importez d'abord un fichier avant de pouvoir filtrer.</span>
+</div>
+
+<div class="card">
+    <form method="post" th:action="@{/filtrage}" id="formFiltrage">
+
+        <input type="hidden" name="page" value="0">
+        <input type="hidden" name="taillePage" value="50">
+
+        <!-- ── 1. Import ── -->
+        <div class="section">
+            <div class="section-title">Import source</div>
+            <div>
+                <label for="importId">Fichier importé <span class="hint">— obligatoire</span></label>
+                <select id="importId" name="importId" required
+                        class="import-select"
+                        th:disabled="${imports == null or imports.isEmpty()}">
+                    <option value="" disabled
+                            th:selected="${filtre == null or filtre.importId() == null}">
+                        — Sélectionner un import —
+                    </option>
+                    <option th:each="imp : ${imports}"
+                            th:value="${imp.id}"
+                            th:selected="${filtre != null and filtre.importId() != null and imp.id == filtre.importId()
+                                       or (filtre == null and dernierImportId != null and imp.id == dernierImportId)}"
+                            th:text="${imp.nomFichier} + ' — ' + ${#temporals.format(imp.dateImport, 'dd/MM/yyyy HH:mm')}">
+                    </option>
+                </select>
+            </div>
+        </div>
+
+        <!-- ── 2. Mode + Vue ── -->
+        <div class="section">
+            <div class="section-title">Mode &amp; présentation</div>
+            <div class="row">
+                <div>
+                    <label for="mode">Mode de recherche</label>
+                    <select id="mode" name="mode" onchange="appliquerMode(true)">
+                        <option value="COMBINE"
+                                th:selected="${filtre == null or filtre.mode() == 'COMBINE' or filtre.mode() == null}">
+                            Combiné (tous critères)
+                        </option>
+                        <option value="MATRICULE"
+                                th:selected="${filtre != null and filtre.mode() == 'MATRICULE'}">
+                            Par matricule
+                        </option>
+                        <option value="COLLECTIF"
+                                th:selected="${filtre != null and filtre.mode() == 'COLLECTIF'}">
+                            Par collectif
+                        </option>
+                        <option value="SOLDE_OUVERTURE"
+                                th:selected="${filtre != null and filtre.mode() == 'SOLDE_OUVERTURE'}">
+                            Par solde d'ouverture
+                        </option>
+                        <option value="SOLDE_MOUVEMENT"
+                                th:selected="${filtre != null and filtre.mode() == 'SOLDE_MOUVEMENT'}">
+                            Par solde de mouvement
+                        </option>
+                        <option value="SOLDE_FINAL"
+                                th:selected="${filtre != null and filtre.mode() == 'SOLDE_FINAL'}">
+                            Par solde final
+                        </option>
+                    </select>
+                </div>
+                <div onclick="appliquerMode(true)">
+                    <label>Vue d'affichage</label>
+                    <div class="vue-toggle">
+                        <input  onclick="appliquerMode(true)" type="radio" id="vue-tiers" name="vue" value="PAR_TIERS"
+                               th:checked="${filtre == null or filtre.vue() == null or filtre.vue() == 'PAR_TIERS'}">
+                        <label for="vue-tiers">Par tiers</label>
+
+                        <input type="radio" onclick="appliquerMode(true)" id="vue-collectif" name="vue" value="PAR_COLLECTIF"
+                               th:checked="${filtre != null and filtre.vue() == 'PAR_COLLECTIF'}">
+                        <label for="vue-collectif">Par collectif</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 3a. Matricule (mode MATRICULE / COMBINE) ── -->
+        <div class="section section-mode" data-modes="MATRICULE,COMBINE" id="section-matricule">
+            <div class="section-title">Périmètre — Matricule</div>
+            <div class="row">
+                <div class="col-2">
+                    <label for="matricules">
+                        Matricule(s) <span class="hint">— séparés par des virgules</span>
+                    </label>
+                    <input type="text" id="matricules" name="matricules"
+                           placeholder="Ex : ADMIS, ADMTVA, CM000594"
+                           th:value="${filtre != null and filtre.matricules() != null}
+                              ? ${#strings.listJoin(filtre.matricules(), ', ')}
+                              : ''">
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 3b. Collectif (mode COLLECTIF / COMBINE) ── -->
+        <div class="section section-mode" data-modes="COLLECTIF,COMBINE" id="section-collectif">
+            <div class="section-title">Périmètre — Collectif</div>
+            <div class="row">
+                <div>
+                    <label for="collectifs">
+                        Collectif(s) <span class="hint">— Ctrl+clic pour sélection multiple</span>
+                    </label>
+                    <select id="collectifs" name="collectifs" multiple>
+                        <option th:each="c : ${collectifsDisponibles}"
+                                th:value="${c.compte}"
+                                th:selected="${filtre != null
+                                       and filtre.collectifs() != null
+                                       and filtre.collectifs().contains(c.compte)}"
+                                th:text="${c.compte} + ' — ' + ${c.libelle}">
+                        </option>
+                    </select>
+                    <p style="font-size:11px;color:#9aa0b4;margin-top:5px" id="collectifs-hint">
+                        Les collectifs se mettent à jour automatiquement selon l'import sélectionné.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 3c. Solde d'ouverture (mode SOLDE_OUVERTURE / COMBINE) ── -->
+        <div class="section section-mode" data-modes="SOLDE_OUVERTURE,COMBINE" id="section-solde-ouverture">
+            <div class="section-title">Solde d'ouverture</div>
+            <div class="row">
+                <div>
+                    <label for="ouvMin">Montant min <span class="hint">(XAF)</span></label>
+                    <input type="number" id="ouvMin" name="plageSoldeOuverture.min" step="1"
+                           placeholder="0"
+                           th:value="${filtre?.plageSoldeOuverture()?.min()}">
+                </div>
+                <div class="plage-separator">→</div>
+                <div>
+                    <label for="ouvMax">Montant max <span class="hint">(XAF)</span></label>
+                    <input type="number" id="ouvMax" name="plageSoldeOuverture.max" step="1"
+                           placeholder="Illimité"
+                           th:value="${filtre?.plageSoldeOuverture()?.max()}">
+                </div>
+                <div>
+                    <label for="natureOuverture">Nature du solde</label>
+                    <select id="natureOuverture" name="natureSoldeOuverture">
+                        <option value="TOUS"
+                                th:selected="${filtre == null or filtre.natureSoldeOuverture() == 'TOUS'}">Tous</option>
+                        <option value="DEBITEUR"
+                                th:selected="${filtre != null and filtre.natureSoldeOuverture() == 'DEBITEUR'}">Débiteur</option>
+                        <option value="CREDITEUR"
+                                th:selected="${filtre != null and filtre.natureSoldeOuverture() == 'CREDITEUR'}">Créditeur</option>
+                        <option value="NUL"
+                                th:selected="${filtre != null and filtre.natureSoldeOuverture() == 'NUL'}">Nul</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 3d. Solde de mouvement (mode SOLDE_MOUVEMENT / COMBINE) ── -->
+        <div class="section section-mode" data-modes="SOLDE_MOUVEMENT,COMBINE" id="section-solde-mouvement">
+            <div class="section-title">Solde de mouvement</div>
+            <div class="row">
+                <div>
+                    <label for="mvtMin">Montant min <span class="hint">(XAF)</span></label>
+                    <input type="number" id="mvtMin" name="plageSoldeMouvement.min" step="1"
+                           placeholder="0"
+                           th:value="${filtre?.plageSoldeMouvement()?.min()}">
+                </div>
+                <div class="plage-separator">→</div>
+                <div>
+                    <label for="mvtMax">Montant max <span class="hint">(XAF)</span></label>
+                    <input type="number" id="mvtMax" name="plageSoldeMouvement.max" step="1"
+                           placeholder="Illimité"
+                           th:value="${filtre?.plageSoldeMouvement()?.max()}">
+                </div>
+                <div>
+                    <label for="natureMouvement">Nature du solde</label>
+                    <select id="natureMouvement" name="natureSoldeMouvement">
+                        <option value="TOUS"
+                                th:selected="${filtre == null or filtre.natureSoldeMouvement() == 'TOUS'}">Tous</option>
+                        <option value="DEBITEUR"
+                                th:selected="${filtre != null and filtre.natureSoldeMouvement() == 'DEBITEUR'}">Débiteur</option>
+                        <option value="CREDITEUR"
+                                th:selected="${filtre != null and filtre.natureSoldeMouvement() == 'CREDITEUR'}">Créditeur</option>
+                        <option value="NUL"
+                                th:selected="${filtre != null and filtre.natureSoldeMouvement() == 'NUL'}">Nul</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 3e. Solde final (mode SOLDE_FINAL / COMBINE) ── -->
+        <div class="section section-mode" data-modes="SOLDE_FINAL,COMBINE" id="section-solde-final">
+            <div class="section-title">Solde final</div>
+            <div class="row">
+                <div>
+                    <label for="plageMin">Montant min <span class="hint">(XAF)</span></label>
+                    <input type="number" id="plageMin" name="plageSoldeFinal.min" step="1"
+                           placeholder="0"
+                           th:value="${filtre?.plageSoldeFinal()?.min()}">
+                </div>
+                <div class="plage-separator">→</div>
+                <div>
+                    <label for="plageMax">Montant max <span class="hint">(XAF)</span></label>
+                    <input type="number" id="plageMax" name="plageSoldeFinal.max" step="1"
+                           placeholder="Illimité"
+                           th:value="${filtre?.plageSoldeFinal()?.max()}">
+                </div>
+                <div>
+                    <label for="natureSolde">Nature du solde</label>
+                    <select id="natureSolde" name="natureSolde">
+                        <option value="TOUS"
+                                th:selected="${filtre == null or filtre.natureSolde() == 'TOUS'}">Tous</option>
+                        <option value="DEBITEUR"
+                                th:selected="${filtre != null and filtre.natureSolde() == 'DEBITEUR'}">Débiteur</option>
+                        <option value="CREDITEUR"
+                                th:selected="${filtre != null and filtre.natureSolde() == 'CREDITEUR'}">Créditeur</option>
+                        <option value="NUL"
+                                th:selected="${filtre != null and filtre.natureSolde() == 'NUL'}">Nul</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Actions ── -->
+        <div class="actions">
+            <button type="reset" class="btn-reset" onclick="setTimeout(function(){ appliquerMode(true); }, 0)">Réinitialiser</button>
+            <button type="submit" class="btn-submit"
+                    th:disabled="${imports == null or imports.isEmpty()}">
+                Appliquer le filtre
+            </button>
+        </div>
+
+    </form>
+</div>
+<script>
+    /**
+     * Affiche uniquement les zones pertinentes pour le mode sélectionné.
+     * Si resetChamps=true, vide aussi le contenu de toutes les zones
+     * masquables (matricule, collectif, soldes) avant de les rebasculer —
+     * garantit qu'un changement de mode ne conserve pas des critères
+     * saisis pour un autre mode.
+     */
+    function appliquerMode(resetChamps) {
+        const mode = document.getElementById('mode').value;
+
+        document.querySelectorAll('.section-mode').forEach(function (section) {
+            const modes = section.dataset.modes.split(',');
+            section.classList.toggle('actif', modes.includes(mode));
+
+            if (resetChamps) {
+                section.querySelectorAll('input[type="text"], input[type="number"]').forEach(function (input) {
+                    input.value = '';
+                });
+                section.querySelectorAll('select').forEach(function (select) {
+                    if (select.multiple) {
+                        Array.from(select.options).forEach(function (opt) { opt.selected = false; });
+                    } else {
+                        select.selectedIndex = 0;
+                    }
+                });
+            }
+        });
+    }
+
+    document.getElementById('importId').addEventListener('change', function () {
+        const importId = this.value;
+        if (!importId) return;
+
+        fetch('/filtrage/collectifs?importId=' + importId)
+            .then(r => r.json())
+            .then(collectifs => {
+                const select = document.getElementById('collectifs');
+                select.innerHTML = '';
+                collectifs.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.compte;
+                    opt.textContent = c.compte + ' — ' + c.libelle;
+                    select.appendChild(opt);
+                });
+            })
+            .catch(() => {
+                document.getElementById('collectifs-hint').textContent =
+                    'Erreur de chargement des collectifs.';
+            });
+    });
+
+    // Au chargement : afficher les bonnes zones sans les vider
+    // (on veut conserver les valeurs d'un filtre déjà soumis).
+    appliquerMode(false);
+</script>
+
+</body>
+</html>

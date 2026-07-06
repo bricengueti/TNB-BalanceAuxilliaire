@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Résultats du filtrage</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+        h1 { color: #1F3864; }
+
+        .filtre-info {
+            background: #f5f5f5;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin: 16px 0;
+            font-size: 14px;
+        }
+
+        .groupe {
+            border: 1px solid #dde1ec;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,.06);
+        }
+        .groupe[open] {
+            box-shadow: 0 2px 8px rgba(0,0,0,.1);
+        }
+
+        .groupe summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 12px 16px;
+            background: #1F3864;
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
+        }
+        .groupe summary::-webkit-details-marker { display: none; }
+
+        .groupe summary .gauche {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .groupe summary .chevron {
+            font-size: 11px;
+            transition: transform .15s;
+            opacity: .8;
+        }
+        .groupe[open] summary .chevron {
+            transform: rotate(90deg);
+        }
+        .groupe summary .libelle {
+            font-weight: 400;
+            opacity: .85;
+            font-size: 13px;
+        }
+        .groupe summary .apercu {
+            font-size: 12.5px;
+            font-weight: 400;
+            opacity: .9;
+            white-space: nowrap;
+        }
+
+        .table-groupe {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .table-groupe th {
+            background: #f0f2f7;
+            color: #1F3864;
+            padding: 8px 6px;
+            text-align: right;
+            white-space: nowrap;
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+        }
+        .table-groupe th:first-child,
+        .table-groupe th:nth-child(2) { text-align: left; }
+
+        .table-groupe td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #eee;
+            text-align: right;
+        }
+        .table-groupe td:first-child,
+        .table-groupe td:nth-child(2) { text-align: left; }
+
+        .table-groupe .total-row {
+            background: #e8f0fe;
+            font-weight: bold;
+        }
+        .table-groupe .total-row td { border-top: 2px solid #1F3864; border-bottom: none; }
+
+        .btn {
+            background: #1F3864;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin: 4px;
+        }
+        .btn:hover { background: #2E75B6; }
+
+        .btn-export { background: #70AD47; }
+        .btn-export:hover { background: #5a8c36; }
+
+        .btn-toggle-all {
+            background: #f0f2f7;
+            color: #1F3864;
+            border: 1.5px solid #dde1ec;
+            font-size: 12.5px;
+            padding: 6px 14px;
+        }
+        .btn-toggle-all:hover { background: #e2e6f0; }
+    </style>
+</head>
+<body>
+
+<h1>Résultats du filtrage</h1>
+
+<div class="filtre-info">
+    <strong>Filtre appliqué :</strong>
+    <span th:if="${filtre.matricules != null and !filtre.matricules.isEmpty()}">
+        Matricules : <span th:text="${filtre.matricules}"></span> |
+    </span>
+    <span th:if="${filtre.collectifs != null and !filtre.collectifs.isEmpty()}">
+        Collectifs : <span th:text="${filtre.collectifs}"></span> |
+    </span>
+    <span th:if="${filtre.natureSolde != null and filtre.natureSolde != 'TOUS'}">
+        Nature : <span th:text="${filtre.natureSolde}"></span> |
+    </span>
+    <span th:if="${filtre.anomalies != null and !filtre.anomalies.isEmpty()}">
+        Anomalies : <span th:text="${filtre.anomalies}"></span>
+    </span>
+    <span th:unless="${filtre.matricules != null and !filtre.matricules.isEmpty()
+        or filtre.collectifs != null and !filtre.collectifs.isEmpty()}">
+        Aucun filtre — toutes les lignes
+    </span>
+</div>
+
+<div style="margin: 16px 0;">
+    <label>Vue :</label>
+    <a th:href="@{/filtrage/switch(vue='PAR_TIERS')}" class="btn">Par tiers</a>
+    <a th:href="@{/filtrage/switch(vue='PAR_COLLECTIF')}" class="btn">Par collectif</a>
+</div>
+
+<!-- ═══════════════ Formulaire caché : reproduit le filtre courant pour l'export ═══════════════ -->
+<form id="formExport" method="get" th:action="@{/export}" style="display:none;">
+    <input type="hidden" name="format" id="exportFormat">
+    <input type="hidden" name="importId" th:value="${filtre.importId}">
+    <input type="hidden" name="vue" th:value="${filtre.vue}">
+    <input type="hidden" name="natureSolde" th:value="${filtre.natureSolde}">
+
+    <input type="hidden" name="matricules"
+           th:each="m : ${filtre.matricules}" th:value="${m}">
+    <input type="hidden" name="collectifs"
+           th:each="c : ${filtre.collectifs}" th:value="${c}">
+    <input type="hidden" name="anomalies"
+           th:each="a : ${filtre.anomalies}" th:value="${a}">
+
+    <!-- Plage de solde final, si le filtre en contient une -->
+    <input type="hidden" name="plageSoldeFinal.min"
+           th:if="${filtre.plageSoldeFinal != null}" th:value="${filtre.plageSoldeFinal.min}">
+    <input type="hidden" name="plageSoldeFinal.max"
+           th:if="${filtre.plageSoldeFinal != null}" th:value="${filtre.plageSoldeFinal.max}">
+</form>
+
+<div style="margin: 16px 0; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <button type="button" class="btn btn-export" onclick="exporter('EXCEL')">Exporter Excel</button>
+        <button type="button" class="btn btn-export" onclick="exporter('CSV')">Exporter CSV</button>
+        <button type="button" class="btn btn-export" onclick="exporter('PDF')">Exporter PDF</button>
+    </div>
+    <div th:if="${resultats.groupesTiers != null or resultats.groupesCollectif != null}">
+        <button type="button" class="btn btn-toggle-all" onclick="toutDeplier()">Tout déplier</button>
+        <button type="button" class="btn btn-toggle-all" onclick="toutReplier()">Tout replier</button>
+    </div>
+</div>
+
+<!-- ═══════════════ VUE PAR TIERS : un dépliant par matricule ═══════════════ -->
+<div th:if="${resultats.groupesTiers != null}">
+
+    <details class="groupe" th:each="groupe : ${resultats.groupesTiers}">
+        <summary>
+            <span class="gauche">
+                <span class="chevron">▶</span>
+                <span th:text="${groupe.matricule}"></span>
+                <span class="libelle" th:text="${groupe.libelleTiers}"></span>
+            </span>
+            <span class="apercu">
+                Solde final :
+                <span th:text="${#numbers.formatDecimal(groupe.total.soldeFinalDebit, 0, 0, 'COMMA')}"></span> D /
+                <span th:text="${#numbers.formatDecimal(groupe.total.soldeFinalCredit, 0, 0, 'COMMA')}"></span> C
+            </span>
+        </summary>
+
+        <table class="table-groupe">
+            <thead>
+            <tr>
+                <th>Collectif</th>
+                <th>Compte</th>
+                <th>Déb. Ouv.</th>
+                <th>Créd. Ouv.</th>
+                <th>Déb. Mvt</th>
+                <th>Créd. Mvt</th>
+                <th>Déb. Final</th>
+                <th>Créd. Final</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="detail : ${groupe.details}">
+                <td th:text="${detail.libelleCollectif}"></td>
+                <td th:text="${detail.compteCollectif}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.soldeOuvertureDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.soldeOuvertureCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.mouvementDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.mouvementCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.soldeFinalDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.soldeFinalCredit, 0, 0, 'COMMA')}"></td>
+            </tr>
+            <tr class="total-row">
+                <td colspan="2">Total</td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.soldeOuvertureDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.soldeOuvertureCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.mouvementDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.mouvementCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.soldeFinalDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.soldeFinalCredit, 0, 0, 'COMMA')}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </details>
+
+</div>
+
+<!-- ═══════════════ VUE PAR COLLECTIF : un dépliant par compte collectif ═══════════════ -->
+<div th:if="${resultats.groupesCollectif != null}">
+
+    <details class="groupe" th:each="groupe : ${resultats.groupesCollectif}">
+        <summary>
+            <span class="gauche">
+                <span class="chevron">▶</span>
+                <span th:text="${groupe.compteCollectif}"></span>
+                <span class="libelle" th:text="${groupe.libelleCollectif}"></span>
+            </span>
+            <span class="apercu">
+                Solde final :
+                <span th:text="${#numbers.formatDecimal(groupe.totalFinDebit, 0, 0, 'COMMA')}"></span> D /
+                <span th:text="${#numbers.formatDecimal(groupe.totalFinCredit, 0, 0, 'COMMA')}"></span> C
+            </span>
+        </summary>
+
+        <table class="table-groupe">
+            <thead>
+            <tr>
+                <th>Matricule</th>
+                <th>Libellé tiers</th>
+                <th>Déb. Ouv.</th>
+                <th>Créd. Ouv.</th>
+                <th>Déb. Mvt</th>
+                <th>Créd. Mvt</th>
+                <th>Déb. Final</th>
+                <th>Créd. Final</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="ligne : ${groupe.lignes}">
+                <td th:text="${ligne.matricule}"></td>
+                <td th:text="${ligne.libelleTiers}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.soldeOuvertureDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.soldeOuvertureCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.mouvementDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.mouvementCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.soldeFinalDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.soldeFinalCredit, 0, 0, 'COMMA')}"></td>
+            </tr>
+            <tr class="total-row">
+                <td colspan="2">Total</td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalOuvDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalOuvCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalMvtDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalMvtCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalFinDebit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalFinCredit, 0, 0, 'COMMA')}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </details>
+
+</div>
+
+<p style="margin-top: 16px; color: #666; font-size: 13px;">
+    <span th:text="${resultats.totalElements}"></span> ligne(s) trouvée(s)
+</p>
+
+<script>
+    function exporter(type) {
+        document.getElementById('exportFormat').value = type;
+        document.getElementById('formExport').submit();
+    }
+
+    function toutDeplier() {
+        document.querySelectorAll('.groupe').forEach(d => d.open = true);
+    }
+    function toutReplier() {
+        document.querySelectorAll('.groupe').forEach(d => d.open = false);
+    }
+</script>
+
+</body>
+</html>

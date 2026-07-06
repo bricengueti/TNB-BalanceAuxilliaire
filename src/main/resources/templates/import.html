@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Import — Balance Auxiliaire</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f0f2f5;
+            color: #1a1a2e;
+            min-height: 100vh;
+            padding: 32px 16px;
+        }
+
+        .page-header {
+            max-width: 720px;
+            margin: 0 auto 24px;
+        }
+        .page-header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1F3864;
+            letter-spacing: -0.3px;
+        }
+        .page-header p {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+            line-height: 1.5;
+        }
+
+        .card {
+            max-width: 720px;
+            margin: 0 auto 24px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0,0,0,.08);
+            overflow: hidden;
+        }
+
+        .section {
+            padding: 20px 28px;
+            border-bottom: 1px solid #eef0f4;
+        }
+        .section:last-child { border-bottom: none; }
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            color: #8891a4;
+            margin-bottom: 14px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #4a5168;
+            margin-bottom: 5px;
+        }
+        label span.hint {
+            font-weight: 400;
+            color: #9aa0b4;
+            font-size: 11px;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1.5px solid #dde1ec;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #1a1a2e;
+            background: #fafbfd;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        input[type="file"]:focus {
+            outline: none;
+            border-color: #2E75B6;
+            box-shadow: 0 0 0 3px rgba(46,117,182,.12);
+        }
+
+        .hint-line {
+            font-size: 11px;
+            margin-top: 5px;
+            color: #9aa0b4;
+        }
+
+        .actions {
+            padding: 20px 28px;
+            display: flex;
+            justify-content: flex-end;
+            background: #f8f9fc;
+            border-top: 1px solid #eef0f4;
+        }
+        .btn-submit {
+            background: #1F3864;
+            color: #fff;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .15s;
+        }
+        .btn-submit:hover { background: #2E75B6; }
+
+        /* ── Alertes ── */
+        .alerte {
+            max-width: 720px;
+            margin: 0 auto 16px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .alerte-erreur { background: #fef5f5; border: 1px solid #f5c6c6; color: #b0281e; }
+        .alerte-succes { background: #f0faf0; border: 1px solid #a8d5a8; color: #2d6a2d; }
+        .alerte-icon { font-size: 15px; margin-top: 1px; }
+
+        /* ── Liste des imports ── */
+        .imports-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+        .import-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #eef0f4;
+        }
+        .import-row:last-child { border-bottom: none; }
+
+        .import-icon {
+            width: 36px; height: 36px;
+            border-radius: 8px;
+            background: #eef2fb;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .import-info { flex: 1; min-width: 0; }
+        .import-nom {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1a1a2e;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .import-meta {
+            font-size: 11px;
+            color: #8891a4;
+            margin-top: 2px;
+        }
+
+        .import-badges {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 20px;
+        }
+        .badge-lignes {
+            background: #eef2fb;
+            color: #2E75B6;
+        }
+        .badge-anomalies {
+            background: #fef5f5;
+            color: #c0392b;
+        }
+        .badge-ok {
+            background: #f0faf0;
+            color: #2d6a2d;
+        }
+
+        .btn-filtrer {
+            font-size: 12px;
+            font-weight: 600;
+            color: #1F3864;
+            background: #eef2fb;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background .15s;
+        }
+        .btn-filtrer:hover { background: #d8e4f5; }
+
+        .btn-supprimer {
+            font-size: 12px;
+            font-weight: 600;
+            color: #c0392b;
+            background: #fef5f5;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background .15s;
+        }
+        .btn-supprimer:hover { background: #fde0e0; }
+
+        .empty-state {
+            text-align: center;
+            padding: 32px 0;
+            color: #9aa0b4;
+            font-size: 13px;
+        }
+        .empty-state .empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+        /* ── Dialog confirmation ── */
+        .dialog-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.4);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+        .dialog-overlay.visible { display: flex; }
+        .dialog {
+            background: #fff;
+            border-radius: 10px;
+            padding: 28px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 8px 32px rgba(0,0,0,.18);
+        }
+        .dialog h2 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 10px;
+        }
+        .dialog p {
+            font-size: 13px;
+            color: #4a5168;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+        .dialog p strong { color: #c0392b; }
+        .dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .btn-annuler {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5168;
+            background: #f0f2f5;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-annuler:hover { background: #e2e5eb; }
+        .btn-confirmer {
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+            background: #c0392b;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-confirmer:hover { background: #a93226; }
+    </style>
+</head>
+<body>
+
+<div class="page-header">
+    <h1>Import d'une balance auxiliaire</h1>
+    <p>Format accepté : classeur .xlsx (TNB/BASE, Sage 100/i7, SAARI, ou format manuel).
+        La feuille à importer est détectée automatiquement.</p>
+</div>
+
+<!-- Alertes -->
+<div class="alerte alerte-erreur" th:if="${erreur}">
+    <span class="alerte-icon">⚠</span>
+    <span th:text="${erreur}"></span>
+</div>
+<div class="alerte alerte-succes" th:if="${succes}">
+    <span class="alerte-icon">✓</span>
+    <span th:text="${succes}"></span>
+</div>
+
+<!-- ── Formulaire d'import ── -->
+<div class="card">
+    <form method="post" th:action="@{/import}" enctype="multipart/form-data">
+
+        <div class="section">
+            <div class="section-title">Fichier source</div>
+            <label for="fichier">
+                Fichier Excel
+                <span class="hint">— .xlsx ou .xls</span>
+            </label>
+            <input type="file" id="fichier" name="fichier" accept=".xlsx,.xls" required>
+            <p class="hint-line">
+                La feuille à importer est reconnue automatiquement dans le classeur.
+            </p>
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn-submit">Importer →</button>
+        </div>
+
+    </form>
+</div>
+
+<!-- ── Imports existants ── -->
+<div class="card">
+    <div class="section">
+        <div class="section-title">Imports enregistrés</div>
+
+        <div class="imports-list" th:if="${imports != null and !imports.isEmpty()}">
+            <div class="import-row" th:each="imp : ${imports}">
+
+                <div class="import-icon">📄</div>
+
+                <div class="import-info">
+                    <div class="import-nom" th:text="${imp.nomFichier}"></div>
+                    <div class="import-meta">
+                        <span th:text="${imp.nomFeuille}"></span>
+                        <span th:if="${imp.societe != null}">
+                            · <span th:text="${imp.societe}"></span>
+                        </span>
+                        · <span th:text="${#temporals.format(imp.dateImport, 'dd/MM/yyyy HH:mm')}"></span>
+                        <span th:if="${imp.dateSoldeFinal != null}">
+                            · solde au <span th:text="${#temporals.format(imp.dateSoldeFinal, 'dd/MM/yyyy')}"></span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="import-badges">
+                    <span class="badge badge-lignes"
+                          th:text="${imp.nombreLignes} + ' lignes'"></span>
+                    <span class="badge badge-anomalies"
+                          th:if="${imp.nombreAnomalies != null and imp.nombreAnomalies > 0}"
+                          th:text="${imp.nombreAnomalies} + ' anomalies'"></span>
+                    <span class="badge badge-ok"
+                          th:if="${imp.nombreAnomalies == null or imp.nombreAnomalies == 0}">
+                        ✓ propre
+                    </span>
+                </div>
+
+                <a th:href="@{/filtrage(importId=${imp.id})}" class="btn-filtrer">
+                    Filtrer →
+                </a>
+
+                <button type="button" class="btn-supprimer"
+                        th:data-id="${imp.id}"
+                        th:data-nom="${imp.nomFichier}"
+                        onclick="demanderSuppression(this)">
+                    Supprimer
+                </button>
+
+            </div>
+        </div>
+
+        <div class="empty-state" th:if="${imports == null or imports.isEmpty()}">
+            <div class="empty-icon">📭</div>
+            <div>Aucun import enregistré. Importez votre premier fichier ci-dessus.</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Dialog confirmation suppression ── -->
+<div class="dialog-overlay" id="dialog-overlay">
+    <div class="dialog">
+        <h2>Confirmer la suppression</h2>
+        <p>
+            Vous allez supprimer <strong id="dialog-nom"></strong>.<br>
+            Cette action supprimera <strong>toutes les lignes de balance et anomalies</strong>
+            associées à cet import. Elle est <strong>irréversible</strong>.
+        </p>
+        <div class="dialog-actions">
+            <button class="btn-annuler" onclick="fermerDialog()">Annuler</button>
+            <form id="form-suppression" method="post">
+                <button type="submit" class="btn-confirmer">Supprimer définitivement</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function demanderSuppression(btn) {
+        document.getElementById('dialog-nom').textContent = btn.dataset.nom;
+        document.getElementById('form-suppression').action = '/import/' + btn.dataset.id + '/supprimer';
+        document.getElementById('dialog-overlay').classList.add('visible');
+    }
+
+    function fermerDialog() {
+        document.getElementById('dialog-overlay').classList.remove('visible');
+    }
+
+    document.getElementById('dialog-overlay').addEventListener('click', function (e) {
+        if (e.target === this) fermerDialog();
+    });
+</script>
+
+</body>
+</html>
