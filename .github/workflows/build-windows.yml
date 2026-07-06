@@ -36,7 +36,6 @@ jobs:
             --name BalanceAuxiliaire `
             --app-version 1.0.0 `
             --vendor TNB `
-            --icon icon.ico `
             --win-shortcut `
             --win-menu `
             --win-dir-chooser `
