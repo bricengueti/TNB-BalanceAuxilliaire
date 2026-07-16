@@ -29,15 +29,12 @@ public class FiltrageService {
     @Transactional(readOnly = true)
     public FiltreResponse rechercher(FiltreRequest request) {
         Specification<LigneBalance> spec = buildSpecification(request);
+        Pageable pageable = PageRequest.of(request.getPage(), request.getTaillePage());
+        Page<LigneBalance> page = ligneRepo.findAll(spec, pageable);
 
-        // Plus de pagination : on récupère toutes les lignes qui correspondent au filtre
-        List<LigneBalance> lignesTrouvees = ligneRepo.findAll(spec);
-
-        List<LigneBalanceDTO> dtos = lignesTrouvees.stream()
+        List<LigneBalanceDTO> dtos = page.getContent().stream()
                 .map(LigneBalanceDTO::fromEntity)
                 .collect(Collectors.toList());
-
-        int totalElements = dtos.size();
 
         dtos = applyViewFormatting(dtos, request.vue());
         TotauxResponse totaux = calculerTotaux(dtos);
@@ -55,7 +52,7 @@ public class FiltrageService {
                 groupesTiers,
                 groupesCollectif,
                 totaux,
-                totalElements
+                (int) page.getTotalElements()
         );
     }
 
@@ -324,13 +321,17 @@ public class FiltrageService {
             totals[5] = totals[5].add(d.soldeFinalCredit());
         }
 
+        BigDecimal[] ouv = compenser(totals[0], totals[1]);
+        BigDecimal[] mvt = compenser(totals[2], totals[3]);
+        BigDecimal[] fin = compenser(totals[4], totals[5]);
+
         return new LigneBalanceDTO(
                 matricule,
                 libelle,
                 null, null,
-                totals[0], totals[1],
-                totals[2], totals[3],
-                totals[4], totals[5],
+                ouv[0], ouv[1],
+                mvt[0], mvt[1],
+                fin[0], fin[1],
                 true
         );
     }
@@ -348,10 +349,31 @@ public class FiltrageService {
             totals[5] = totals[5].add(d.soldeFinalCredit());
         }
 
+        BigDecimal[] ouv = compenser(totals[0], totals[1]);
+        BigDecimal[] mvt = compenser(totals[2], totals[3]);
+        BigDecimal[] fin = compenser(totals[4], totals[5]);
+
         return new TotauxResponse(
-                totals[0], totals[1],
-                totals[2], totals[3],
-                totals[4], totals[5]
+                ouv[0], ouv[1],
+                mvt[0], mvt[1],
+                fin[0], fin[1]
         );
+    }
+
+    /**
+     * Compense un couple débit/crédit pour obtenir un solde net à sens
+     * unique (règle comptable de base : un solde est débiteur OU
+     * créditeur, jamais les deux à la fois). Sans cette compensation,
+     * une simple somme colonne par colonne peut afficher un débit ET un
+     * crédit non nuls simultanément dès qu'on agrège plusieurs comptes
+     * collectifs dont certains sont débiteurs et d'autres créditeurs.
+     */
+    private BigDecimal[] compenser(BigDecimal debit, BigDecimal credit) {
+        BigDecimal net = debit.subtract(credit);
+        if (net.signum() >= 0) {
+            return new BigDecimal[]{net, BigDecimal.ZERO};
+        } else {
+            return new BigDecimal[]{BigDecimal.ZERO, net.negate()};
+        }
     }
 }
