@@ -28,11 +28,21 @@ public class FiltrageService {
 
     @Transactional(readOnly = true)
     public FiltreResponse rechercher(FiltreRequest request) {
-        Specification<LigneBalance> spec = buildSpecification(request);
-        Pageable pageable = PageRequest.of(request.getPage(), request.getTaillePage());
-        Page<LigneBalance> page = ligneRepo.findAll(spec, pageable);
+        Set<String> matriculesEligibles = calculerMatriculesEligibles(request);
 
-        List<LigneBalanceDTO> dtos = page.getContent().stream()
+        if (matriculesEligibles != null && matriculesEligibles.isEmpty()) {
+            return new FiltreResponse(List.of(), List.of(), List.of(),
+                    calculerTotaux(List.of()), 0);
+        }
+
+        Specification<LigneBalance> spec = buildSpecification(request);
+        if (matriculesEligibles != null) {
+            spec = spec.and(hasMatricules(new ArrayList<>(matriculesEligibles)));
+        }
+
+        List<LigneBalance> lignes = ligneRepo.findAll(spec);
+
+        List<LigneBalanceDTO> dtos = lignes.stream()
                 .map(LigneBalanceDTO::fromEntity)
                 .collect(Collectors.toList());
 
@@ -47,37 +57,80 @@ public class FiltrageService {
                 ? construireGroupesCollectif(dtos)
                 : null;
 
-        return new FiltreResponse(
-                dtos,
-                groupesTiers,
-                groupesCollectif,
-                totaux,
-                (int) page.getTotalElements()
-        );
+        return new FiltreResponse(dtos, groupesTiers, groupesCollectif, totaux, dtos.size());
     }
 
+    /**
+     * Détermine les matricules éligibles en croisant les 3 filtres de solde
+     * (ouverture / mouvement / final), chacun évalué sur la ligne TOTAL du
+     * tiers uniquement (comportement "au niveau tiers" validé avec l'utilisateur).
+     * Retourne null si aucun filtre de solde n'est actif (pas de restriction).
+     */
+    private Set<String> calculerMatriculesEligibles(FiltreRequest request) {
+        boolean ouvertureActif = request.plageSoldeOuverture() != null
+                || (request.natureSoldeOuverture() != null && !"TOUS".equals(request.natureSoldeOuverture()));
+        boolean mouvementActif = request.plageSoldeMouvement() != null
+                || (request.natureSoldeMouvement() != null && !"TOUS".equals(request.natureSoldeMouvement()));
+        boolean finalActif = request.plageSoldeFinal() != null
+                || (request.natureSolde() != null && !"TOUS".equals(request.natureSolde()));
+
+        if (!ouvertureActif && !mouvementActif && !finalActif) {
+            return null; // aucun filtre de solde → pas de restriction par tiers
+        }
+
+        Specification<LigneBalance> specTotal = Specification.where(isLigneTotal());
+
+        if (request.importId() != null) {
+            specTotal = specTotal.and(hasImport(request.importId()));
+        }
+        if (request.matricules() != null && !request.matricules().isEmpty()) {
+            specTotal = specTotal.and(hasMatricules(request.matricules()));
+        }
+
+        if (ouvertureActif) {
+            if (request.plageSoldeOuverture() != null) {
+                specTotal = specTotal.and(hasPlageMontant(request.plageSoldeOuverture(), "soldeOuvertureDebit", "soldeOuvertureCredit"));
+            }
+            if (request.natureSoldeOuverture() != null && !"TOUS".equals(request.natureSoldeOuverture())) {
+                specTotal = specTotal.and(hasNatureSolde(request.natureSoldeOuverture(), "soldeOuvertureDebit", "soldeOuvertureCredit"));
+            }
+        }
+
+        if (mouvementActif) {
+            if (request.plageSoldeMouvement() != null) {
+                specTotal = specTotal.and(hasPlageMontant(request.plageSoldeMouvement(), "mouvementDebit", "mouvementCredit"));
+            }
+            if (request.natureSoldeMouvement() != null && !"TOUS".equals(request.natureSoldeMouvement())) {
+                specTotal = specTotal.and(hasNatureSolde(request.natureSoldeMouvement(), "mouvementDebit", "mouvementCredit"));
+            }
+        }
+
+        if (finalActif) {
+            if (request.plageSoldeFinal() != null) {
+                specTotal = specTotal.and(hasPlageMontant(request.plageSoldeFinal(), "soldeFinalDebit", "soldeFinalCredit"));
+            }
+            if (request.natureSolde() != null && !"TOUS".equals(request.natureSolde())) {
+                specTotal = specTotal.and(hasNatureSolde(request.natureSolde(), "soldeFinalDebit", "soldeFinalCredit"));
+            }
+        }
+
+        return ligneRepo.findAll(specTotal).stream()
+                .map(lb -> lb.getTiers().getMatricule())
+                .collect(Collectors.toSet());
+    }
     private Specification<LigneBalance> buildSpecification(FiltreRequest request) {
         Specification<LigneBalance> spec = Specification.where(null);
 
         if (request.importId() != null) {
             spec = spec.and(hasImport(request.importId()));
         }
-
         if (request.matricules() != null && !request.matricules().isEmpty()) {
             spec = spec.and(hasMatricules(request.matricules()));
         }
-
         if (request.collectifs() != null && !request.collectifs().isEmpty()) {
             spec = spec.and(hasCollectifs(request.collectifs()));
         }
-
-        if (request.plageSoldeFinal() != null) {
-            spec = spec.and(hasPlageMontant(request.plageSoldeFinal(), "soldeFinalDebit", "soldeFinalCredit"));
-        }
-
-        if (request.natureSolde() != null && !"TOUS".equals(request.natureSolde())) {
-            spec = spec.and(hasNatureSolde(request.natureSolde(), "soldeFinalDebit", "soldeFinalCredit"));
-        }
+        // plageSoldeFinal / natureSolde retirés d'ici → gérés au niveau tiers, voir rechercher()
 
         return spec;
     }
@@ -101,11 +154,25 @@ public class FiltrageService {
                 root.get("collectif").get("compte").in(collectifs);
     }
 
+    /**
+     * Cible uniquement la ligne de total consolidé d'un tiers (celle sans
+     * compte collectif associé). Utilisée pour évaluer le filtre
+     * nature/plage de solde au niveau TIERS plutôt que ligne par ligne.
+     */
+    private Specification<LigneBalance> isLigneTotal() {
+        return (root, query, cb) -> cb.isNull(root.get("collectif"));
+    }
+
     private Specification<LigneBalance> hasPlageMontant(PlageMontant plage, String champDebit, String champCredit) {
         return (root, query, cb) -> {
             Path<BigDecimal> debit = root.get(champDebit);
             Path<BigDecimal> credit = root.get(champCredit);
-            Expression<BigDecimal> max = cb.function("greatest", BigDecimal.class, debit, credit);
+
+            // Remplace cb.function("greatest", ...) — non supporté par SQLite —
+            // par une expression CASE portable sur toutes les bases.
+            Expression<BigDecimal> max = cb.<BigDecimal>selectCase()
+                    .when(cb.greaterThan(debit, credit), debit)
+                    .otherwise(credit);
 
             Predicate pred = cb.conjunction();
             if (plage.min() != null) {

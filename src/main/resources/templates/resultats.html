@@ -200,8 +200,8 @@
             </span>
             <span class="apercu">
                 Solde final :
-                <span th:text="${#numbers.formatDecimal(groupe.total.soldeFinalDebit, 0, 0, 'COMMA')}"></span> D /
-                <span th:text="${#numbers.formatDecimal(groupe.total.soldeFinalCredit, 0, 0, 'COMMA')}"></span> C
+                <span th:text="${#numbers.formatDecimal(groupe.total.soldeFinalDebit, 0, 'POINT', 0, 'COMMA')}"></span> D /
+                <span th:text="${#numbers.formatDecimal(groupe.total.soldeFinalCredit, 0, 'POINT', 0, 'COMMA')}"></span> C
             </span>
         </summary>
 
@@ -222,21 +222,21 @@
             <tr th:each="detail : ${groupe.details}">
                 <td th:text="${detail.libelleCollectif}"></td>
                 <td th:text="${detail.compteCollectif}"></td>
-                <td th:text="${#numbers.formatDecimal(detail.soldeOuvertureDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(detail.soldeOuvertureCredit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(detail.mouvementDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(detail.mouvementCredit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(detail.soldeFinalDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(detail.soldeFinalCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.soldeOuvertureDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.soldeOuvertureCredit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.mouvementDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.mouvementCredit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.soldeFinalDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(detail.soldeFinalCredit, 0, 'POINT', 0, 'COMMA')}"></td>
             </tr>
             <tr class="total-row">
                 <td colspan="2">Total</td>
-                <td th:text="${#numbers.formatDecimal(groupe.total.soldeOuvertureDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(groupe.total.soldeOuvertureCredit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(groupe.total.mouvementDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(groupe.total.mouvementCredit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(groupe.total.soldeFinalDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(groupe.total.soldeFinalCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.soldeOuvertureDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.soldeOuvertureCredit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.mouvementDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.mouvementCredit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.soldeFinalDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.total.soldeFinalCredit, 0, 'POINT', 0, 'COMMA')}"></td>
             </tr>
             </tbody>
         </table>
@@ -256,8 +256,8 @@
             </span>
             <span class="apercu">
                 Solde final :
-                <span th:text="${#numbers.formatDecimal(groupe.totalFinDebit, 0, 0, 'COMMA')}"></span> D /
-                <span th:text="${#numbers.formatDecimal(groupe.totalFinCredit, 0, 0, 'COMMA')}"></span> C
+                <span th:text="${#numbers.formatDecimal(groupe.totalFinDebit, 0, 'POINT', 0, 'COMMA')}"></span> D /
+                <span th:text="${#numbers.formatDecimal(groupe.totalFinCredit, 0, 'POINT', 0, 'COMMA')}"></span> C
             </span>
         </summary>
 
@@ -278,21 +278,21 @@
             <tr th:each="ligne : ${groupe.lignes}">
                 <td th:text="${ligne.matricule}"></td>
                 <td th:text="${ligne.libelleTiers}"></td>
-                <td th:text="${#numbers.formatDecimal(ligne.soldeOuvertureDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(ligne.soldeOuvertureCredit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(ligne.mouvementDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(ligne.mouvementCredit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(ligne.soldeFinalDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(ligne.soldeFinalCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.soldeOuvertureDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.soldeOuvertureCredit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.mouvementDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.mouvementCredit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.soldeFinalDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(ligne.soldeFinalCredit, 0, 'POINT', 0, 'COMMA')}"></td>
             </tr>
             <tr class="total-row">
                 <td colspan="2">Total</td>
-                <td th:text="${#numbers.formatDecimal(groupe.totalOuvDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(groupe.totalOuvCredit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(groupe.totalMvtDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(groupe.totalMvtCredit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(groupe.totalFinDebit, 0, 0, 'COMMA')}"></td>
-                <td th:text="${#numbers.formatDecimal(groupe.totalFinCredit, 0, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalOuvDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalOuvCredit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalMvtDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalMvtCredit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalFinDebit, 0, 'POINT', 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatDecimal(groupe.totalFinCredit, 0, 'POINT', 0, 'COMMA')}"></td>
             </tr>
             </tbody>
         </table>
