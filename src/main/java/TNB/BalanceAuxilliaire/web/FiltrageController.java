@@ -7,11 +7,14 @@ import TNB.BalanceAuxilliaire.entity.ImportFichier;
 import TNB.BalanceAuxilliaire.repository.CollectifRepository;
 import TNB.BalanceAuxilliaire.repository.ImportFichierRepository;
 import TNB.BalanceAuxilliaire.service.FiltrageService;
+import TNB.BalanceAuxilliaire.service.MatriculeImportService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/filtrage")
@@ -20,13 +23,16 @@ public class FiltrageController {
     private final FiltrageService         filtrageService;
     private final ImportFichierRepository importRepo;
     private final CollectifRepository     collectifRepo;
+    private final MatriculeImportService  matriculeImportService;
 
     public FiltrageController(FiltrageService filtrageService,
                               ImportFichierRepository importRepo,
-                              CollectifRepository collectifRepo) {
+                              CollectifRepository collectifRepo,
+                              MatriculeImportService matriculeImportService) {
         this.filtrageService = filtrageService;
         this.importRepo      = importRepo;
         this.collectifRepo   = collectifRepo;
+        this.matriculeImportService = matriculeImportService;
     }
 
     @GetMapping
@@ -106,5 +112,28 @@ public class FiltrageController {
             throw new IllegalArgumentException("Le champ importId est obligatoire.");
         }
         return filtrageService.rechercher(request);
+    }
+
+    /**
+     * Import d'un groupe de matricules (F-XX) : reçoit un fichier
+     * Excel/CSV à une colonne, renvoie la liste nettoyée en JSON.
+     * Le frontend s'en sert pour préremplir le champ "matricules"
+     * du formulaire de filtrage — aucun impact sur FiltrageService.
+     */
+    @PostMapping("/import-matricules")
+    @ResponseBody
+    public Map<String, Object> importerMatricules(@RequestParam("fichier") MultipartFile fichier) {
+        if (fichier == null || fichier.isEmpty()) {
+            return Map.of("erreur", "Aucun fichier reçu.");
+        }
+        try {
+            List<String> matricules = matriculeImportService.extraireMatricules(fichier);
+            if (matricules.isEmpty()) {
+                return Map.of("erreur", "Aucun matricule trouvé dans le fichier.");
+            }
+            return Map.of("matricules", matricules, "total", matricules.size());
+        } catch (Exception e) {
+            return Map.of("erreur", "Fichier illisible : " + e.getMessage());
+        }
     }
 }

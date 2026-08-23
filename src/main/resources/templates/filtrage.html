@@ -79,6 +79,7 @@
 
         input[type="text"],
         input[type="number"],
+        input[type="file"],
         select {
             width: 100%;
             padding: 8px 10px;
@@ -314,7 +315,7 @@
                     <label>Vue d'affichage</label>
                     <div class="vue-toggle">
                         <input  onclick="appliquerMode(true)" type="radio" id="vue-tiers" name="vue" value="PAR_TIERS"
-                               th:checked="${filtre == null or filtre.vue() == null or filtre.vue() == 'PAR_TIERS'}">
+                                th:checked="${filtre == null or filtre.vue() == null or filtre.vue() == 'PAR_TIERS'}">
                         <label for="vue-tiers">Par tiers</label>
 
                         <input type="radio" onclick="appliquerMode(true)" id="vue-collectif" name="vue" value="PAR_COLLECTIF"
@@ -336,12 +337,22 @@
                     <input type="text" id="matricules" name="matricules"
                            placeholder="Ex : ADMIS, ADMTVA, CM000594"
                            th:value="${filtre != null and filtre.matricules() != null}
-                              ? ${#strings.listJoin(filtre.matricules(), ', ')}
-                              : ''">
+                      ? ${#strings.listJoin(filtre.matricules(), ', ')}
+                      : ''">
+                </div>
+            </div>
+            <div class="row" style="margin-top:12px;">
+                <div class="col-2">
+                    <label for="fichierGroupe">
+                        Ou importer un groupe <span class="hint">— Excel/CSV, une colonne de matricules</span>
+                    </label>
+                    <input type="file" id="fichierGroupe" accept=".xlsx,.xls,.csv">
+                    <p style="font-size:11px;color:#9aa0b4;margin-top:5px" id="groupe-hint">
+                        Le contenu du fichier remplace la liste de matricules ci-dessus.
+                    </p>
                 </div>
             </div>
         </div>
-
         <!-- ── 3b. Collectif (mode COLLECTIF / COMBINE) ── -->
         <div class="section section-mode" data-modes="COLLECTIF,COMBINE" id="section-collectif">
             <div class="section-title">Périmètre — Collectif</div>
@@ -495,6 +506,9 @@
                 section.querySelectorAll('input[type="text"], input[type="number"]').forEach(function (input) {
                     input.value = '';
                 });
+                section.querySelectorAll('input[type="file"]').forEach(function (input) {
+                    input.value = '';
+                });
                 section.querySelectorAll('select').forEach(function (select) {
                     if (select.multiple) {
                         Array.from(select.options).forEach(function (opt) { opt.selected = false; });
@@ -502,6 +516,10 @@
                         select.selectedIndex = 0;
                     }
                 });
+                const hintGroupe = document.getElementById('groupe-hint');
+                if (hintGroupe) {
+                    hintGroupe.textContent = 'Le contenu du fichier remplace la liste de matricules ci-dessus.';
+                }
             }
         });
     }
@@ -526,6 +544,45 @@
                 document.getElementById('collectifs-hint').textContent =
                     'Erreur de chargement des collectifs.';
             });
+    });
+
+    /**
+     * Import d'un groupe de matricules (Excel/CSV, une colonne).
+     * Le fichier est envoyé au serveur pour parsing, la réponse JSON
+     * (liste de matricules nettoyée) préremplit le champ texte
+     * "matricules" — la suite du flux (soumission, filtrage, export)
+     * est strictement identique à une saisie manuelle.
+     */
+    document.getElementById('fichierGroupe').addEventListener('change', function () {
+        const fichier = this.files[0];
+        if (!fichier) return;
+
+        const hint = document.getElementById('groupe-hint');
+        hint.textContent = 'Chargement…';
+
+        const formData = new FormData();
+        formData.append('fichier', fichier);
+
+        fetch('/filtrage/import-matricules', { method: 'POST', body: formData })
+            .then(r => r.json())
+            .then(data => {
+                if (data.erreur) {
+                    hint.textContent = data.erreur;
+                    return;
+                }
+                document.getElementById('matricules').value = data.matricules.join(', ');
+                hint.textContent = data.total + ' matricule(s) chargé(s) depuis le fichier.';
+
+                // Bascule en mode "Par matricule" si on est sur un mode
+                // incompatible, pour que la liste importée soit bien prise
+                // en compte lors de la soumission du formulaire.
+                const modeSelect = document.getElementById('mode');
+                if (!['MATRICULE', 'COMBINE'].includes(modeSelect.value)) {
+                    modeSelect.value = 'MATRICULE';
+                }
+                appliquerMode(false);
+            })
+            .catch(() => { hint.textContent = 'Erreur lors du chargement du fichier.'; });
     });
 
     // Au chargement : afficher les bonnes zones sans les vider

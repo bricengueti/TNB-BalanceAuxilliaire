@@ -138,7 +138,13 @@
         Collectifs : <span th:text="${filtre.collectifs}"></span> |
     </span>
     <span th:if="${filtre.natureSolde != null and filtre.natureSolde != 'TOUS'}">
-        Nature : <span th:text="${filtre.natureSolde}"></span> |
+        Nature (solde final) : <span th:text="${filtre.natureSolde}"></span> |
+    </span>
+    <span th:if="${filtre.natureSoldeOuverture != null and filtre.natureSoldeOuverture != 'TOUS'}">
+        Nature (ouverture) : <span th:text="${filtre.natureSoldeOuverture}"></span> |
+    </span>
+    <span th:if="${filtre.natureSoldeMouvement != null and filtre.natureSoldeMouvement != 'TOUS'}">
+        Nature (mouvement) : <span th:text="${filtre.natureSoldeMouvement}"></span> |
     </span>
     <span th:if="${filtre.anomalies != null and !filtre.anomalies.isEmpty()}">
         Anomalies : <span th:text="${filtre.anomalies}"></span>
@@ -155,12 +161,11 @@
     <a th:href="@{/filtrage/switch(vue='PAR_COLLECTIF')}" class="btn">Par collectif</a>
 </div>
 
-<!-- ═══════════════ Formulaire caché : reproduit le filtre courant pour l'export ═══════════════ -->
-<form id="formExport" method="get" th:action="@{/export}" style="display:none;">
+<!-- ═══════════════ Formulaire caché : reproduit INTÉGRALEMENT le filtre courant pour l'export ═══════════════ -->
+<form id="formExport" method="post" th:action="@{/export}" style="display:none;">
     <input type="hidden" name="format" id="exportFormat">
     <input type="hidden" name="importId" th:value="${filtre.importId}">
     <input type="hidden" name="vue" th:value="${filtre.vue}">
-    <input type="hidden" name="natureSolde" th:value="${filtre.natureSolde}">
 
     <input type="hidden" name="matricules"
            th:each="m : ${filtre.matricules}" th:value="${m}">
@@ -169,7 +174,22 @@
     <input type="hidden" name="anomalies"
            th:each="a : ${filtre.anomalies}" th:value="${a}">
 
-    <!-- Plage de solde final, si le filtre en contient une -->
+    <!-- Solde d'ouverture -->
+    <input type="hidden" name="natureSoldeOuverture" th:value="${filtre.natureSoldeOuverture}">
+    <input type="hidden" name="plageSoldeOuverture.min"
+           th:if="${filtre.plageSoldeOuverture != null}" th:value="${filtre.plageSoldeOuverture.min}">
+    <input type="hidden" name="plageSoldeOuverture.max"
+           th:if="${filtre.plageSoldeOuverture != null}" th:value="${filtre.plageSoldeOuverture.max}">
+
+    <!-- Solde de mouvement -->
+    <input type="hidden" name="natureSoldeMouvement" th:value="${filtre.natureSoldeMouvement}">
+    <input type="hidden" name="plageSoldeMouvement.min"
+           th:if="${filtre.plageSoldeMouvement != null}" th:value="${filtre.plageSoldeMouvement.min}">
+    <input type="hidden" name="plageSoldeMouvement.max"
+           th:if="${filtre.plageSoldeMouvement != null}" th:value="${filtre.plageSoldeMouvement.max}">
+
+    <!-- Solde final -->
+    <input type="hidden" name="natureSolde" th:value="${filtre.natureSolde}">
     <input type="hidden" name="plageSoldeFinal.min"
            th:if="${filtre.plageSoldeFinal != null}" th:value="${filtre.plageSoldeFinal.min}">
     <input type="hidden" name="plageSoldeFinal.max"
